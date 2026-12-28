@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { compute, fmt, short, type Mode } from "@/lib/sip";
 import SliderField from "./SliderField";
+import Tilt from "./Tilt";
 import { useCountUp } from "./useCountUp";
 import { IconCalendar, IconCoins, IconFlame, IconPercent, IconShield, IconStairs, IconTrend, IconWallet } from "./icons";
 import StackedBars from "./charts/StackedBars";
@@ -57,6 +58,8 @@ export default function SipCalculator() {
   // Always holds the latest inputs, so Calculate never reads a stale value
   // (e.g. when Enter commits a number box and submits in the same keystroke).
   const draftRef = useRef(draft);
+  // The last amount used in each mode, restored when switching back.
+  const amountsRef = useRef({ ...DEFAULT_AMOUNT });
 
   const setDraft = (next: Params) => { draftRef.current = next; setDraftState(next); };
   const set = <K extends keyof Params>(k: K) => (v: Params[K]) => setDraft({ ...draftRef.current, [k]: v });
@@ -70,15 +73,21 @@ export default function SipCalculator() {
   }, []);
   function toggleAuto(on: boolean) {
     setAuto(on);
-    if (on) setApplied(draftRef.current);
+    setApplied(draftRef.current); // either way, keep showing results for the current inputs
     try { localStorage.setItem(AUTO_KEY, on ? "1" : "0"); } catch { /* ignore */ }
   }
 
   function switchMode(m: Mode, scroll = false) {
     if (draftRef.current.mode !== m) {
-      const next = { ...draftRef.current, mode: m, amount: DEFAULT_AMOUNT[m] };
+      amountsRef.current[draftRef.current.mode] = draftRef.current.amount;
+      const next = { ...draftRef.current, mode: m, amount: amountsRef.current[m] };
       setDraft(next);
       setApplied(next); // the form changes shape, so show matching results right away
+    }
+    // Keep a /#sip or /#lumpsum URL in step with the tab. Otherwise clicking that same link
+    // again would not change the hash, and no hashchange event would fire.
+    if (/^#(sip|lumpsum)$/.test(window.location.hash) && window.location.hash !== `#${m}`) {
+      window.history.replaceState(null, "", `#${m}`);
     }
     if (scroll) document.getElementById("calculator")?.scrollIntoView({ behavior: "smooth", block: "start" });
   }
@@ -183,76 +192,80 @@ export default function SipCalculator() {
           <button type="submit" className="btn primary block">Calculate</button>
           <button type="button" className="btn ghost" onClick={reset}>Reset</button>
         </div>
-        <p className={`pending ${dirty ? "show" : ""}`} aria-live="polite">
+        <p className={`pending ${dirty ? "show" : ""} ${auto ? "idle" : ""}`} aria-live="polite">
           {dirty ? "Inputs changed. Press Calculate to update the results." : " "}
         </p>
       </form>
 
-      <section className={`card results ${dirty ? "stale" : ""}`} ref={resultsRef} aria-label="Results">
-        <TotalHero
-          total={last.value} invested={last.invested}
-          caption={`${shown.mode === "sip" ? `${fmt(shown.amount)} a month` : `${fmt(shown.amount)} once`} · ${shown.years} ${shown.years === 1 ? "year" : "years"} · ${shown.rate}% a year`}
-        />
-        <div className="stats">
-          <Stat label="Total invested" value={fmt(last.invested)} kind="invested" icon={<IconCoins />} />
-          <Stat label="Est. returns" value={fmt(last.value - last.invested)} kind="value" icon={<IconTrend />} />
-          <Stat label="In today's money" value={fmt(real)} kind="real" icon={<IconShield />} />
-        </div>
+      <div className="calc-side">
+        <section className={`card results ${dirty ? "stale" : ""}`} ref={resultsRef} aria-label="Results">
+          <TotalHero
+            total={last.value} invested={last.invested}
+            caption={`${shown.mode === "sip" ? `${fmt(shown.amount)} a month` : `${fmt(shown.amount)} once`} · ${shown.years} ${shown.years === 1 ? "year" : "years"} · ${shown.rate}% a year`}
+          />
+          <div className="stats">
+            <Stat label="Total invested" value={fmt(last.invested)} kind="invested" icon={<IconCoins />} />
+            <Stat label="Est. returns" value={fmt(last.value - last.invested)} kind="value" icon={<IconTrend />} />
+            <Stat label="In today's money" value={fmt(real)} kind="real" icon={<IconShield />} />
+          </div>
 
-        <div className="chart-tabs" role="tablist" aria-label="Chart view">
-          {VIEWS.map((v) => (
-            <button key={v.id} type="button" role="tab" aria-selected={view === v.id}
-              className={view === v.id ? "active" : ""} onClick={() => setView(v.id)}>
-              {v.label}
-            </button>
-          ))}
-        </div>
+          <div className="chart-tabs" role="tablist" aria-label="Chart view">
+            {VIEWS.map((v) => (
+              <button key={v.id} type="button" role="tab" aria-selected={view === v.id}
+                className={view === v.id ? "active" : ""} onClick={() => setView(v.id)}>
+                {v.label}
+              </button>
+            ))}
+          </div>
 
-        {view === "growth" && (
-          <StackedBars items={rows.map((r) => ({ label: String(r.year), title: `Year ${r.year}`, invested: r.invested, value: r.value }))} />
-        )}
-        {view === "breakdown" && <DonutChart invested={last.invested} value={last.value} />}
-        {view === "inflation" && <InflationChart rows={rows} inflation={shown.inflation} />}
-        {view === "rates" && <RateCompare items={rateItems} current={shown.rate} />}
-      </section>
+          <div className="chart-panel" key={view}>
+          {view === "growth" && (
+            <StackedBars items={rows.map((r) => ({ label: String(r.year), title: `Year ${r.year}`, invested: r.invested, value: r.value }))} />
+          )}
+          {view === "breakdown" && <DonutChart invested={last.invested} value={last.value} />}
+          {view === "inflation" && <InflationChart rows={rows} inflation={shown.inflation} />}
+          {view === "rates" && <RateCompare items={rateItems} current={shown.rate} />}
+          </div>
+        </section>
 
-      <section className="card table-card">
-        <h2>Year-by-year breakdown</h2>
-        <div className="table-scroll">
-          <table>
-            <thead>
-              <tr><th>Year</th><th>{shown.mode === "sip" ? "Monthly" : "Invested at start"}</th><th>Invested</th><th>Returns</th><th>Value</th></tr>
-            </thead>
-            <tbody>
-              {rows.map((r) => (
-                <tr key={r.year}>
-                  <td>{r.year}</td>
-                  <td>{r.monthly == null ? (r.year === 1 ? fmt(r.invested) : "–") : fmt(r.monthly)}</td>
-                  <td>{fmt(r.invested)}</td>
-                  <td>{fmt(r.value - r.invested)}</td>
-                  <td>{fmt(r.value)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        <p className="note">
-          Estimates assume a constant rate of return. Actual market returns vary; this is not financial advice.
-        </p>
-      </section>
+        <section className="card table-card">
+          <h2>Year-by-year breakdown</h2>
+          <div className="table-scroll" tabIndex={0} role="region" aria-label="Year-by-year breakdown">
+            <table>
+              <thead>
+                <tr><th>Year</th><th>{shown.mode === "sip" ? "Monthly" : "Invested at start"}</th><th>Invested</th><th>Returns</th><th>Value</th></tr>
+              </thead>
+              <tbody>
+                {rows.map((r) => (
+                  <tr key={r.year}>
+                    <td>{r.year}</td>
+                    <td>{r.monthly == null ? (r.year === 1 ? fmt(r.invested) : "–") : fmt(r.monthly)}</td>
+                    <td>{fmt(r.invested)}</td>
+                    <td>{fmt(r.value - r.invested)}</td>
+                    <td>{fmt(r.value)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p className="note">
+            Estimates assume a constant rate of return. Actual market returns vary; this is not financial advice.
+          </p>
+        </section>
+      </div>
     </div>
   );
 }
 
 function Stat({ label, value, kind, icon }: { label: string; value: string; kind: "invested" | "value" | "real"; icon: React.ReactNode }) {
   return (
-    <div className={`stat stat-${kind}`}>
+    <Tilt className={`stat stat-${kind}`} max={10}>
       <span className="stat-icon" aria-hidden>{icon}</span>
       <span className="stat-text">
         <span className="k">{label}</span>
         <span className="v">{value}</span>
       </span>
-    </div>
+    </Tilt>
   );
 }
 
@@ -261,7 +274,7 @@ function TotalHero({ total, invested, caption }: { total: number; invested: numb
   const returns = Math.max(0, total - invested);
   const investedPct = total > 0 ? Math.round((invested / total) * 100) : 100;
   return (
-    <div className="total-hero">
+    <Tilt className="total-hero" max={5}>
       <div className="hero-top">
         <div>
           <span className="k">Your estimated total value</span>
@@ -283,6 +296,6 @@ function TotalHero({ total, invested, caption }: { total: number; invested: numb
           <span><i className="dot ret" />Returns {100 - investedPct}% · {fmt(returns)}</span>
         </div>
       </div>
-    </div>
+    </Tilt>
   );
 }

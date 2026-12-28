@@ -1,6 +1,11 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import SipCalculator from "@/components/SipCalculator";
 import StartEarly from "@/components/StartEarly";
+import GrowthScene from "@/components/GrowthScene";
+import Tilt from "@/components/Tilt";
+
+export const metadata: Metadata = { alternates: { canonical: "/" } };
 
 const CONCEPTS = [
   {
@@ -36,7 +41,8 @@ export default function Home() {
   return (
     <main>
       <section className="hero">
-        <div className="container hero-inner">
+        <div className="container hero-inner with-scene">
+          <div>
           <span className="eyebrow">Free SIP &amp; Lumpsum calculator</span>
           <h1>See how small, regular investments grow into real wealth</h1>
           <p className="lead">
@@ -47,6 +53,8 @@ export default function Home() {
             <a href="#calculator" className="btn primary">Calculate now</a>
             <Link href="/learn" className="btn ghost">Learn what a SIP is</Link>
           </div>
+          </div>
+          <GrowthScene />
         </div>
       </section>
 
@@ -75,11 +83,11 @@ export default function Home() {
           </div>
           <div className="cards">
             {CONCEPTS.map((c) => (
-              <article key={c.title} className="info-card">
+              <Tilt as="article" key={c.title} className="info-card">
                 <span className="info-icon" aria-hidden>{c.icon}</span>
                 <h3>{c.title}</h3>
                 <p>{c.body}</p>
-              </article>
+              </Tilt>
             ))}
           </div>
           <p className="center">
@@ -95,13 +103,13 @@ export default function Home() {
           </div>
           <ol className="steps">
             {STEPS.map((s) => (
-              <li key={s.n}>
+              <Tilt as="li" key={s.n}>
                 <span className="step-n">{s.n}</span>
                 <div>
                   <h3>{s.title}</h3>
                   <p>{s.body}</p>
                 </div>
-              </li>
+              </Tilt>
             ))}
           </ol>
         </div>

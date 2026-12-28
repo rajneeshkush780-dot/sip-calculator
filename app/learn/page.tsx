@@ -10,6 +10,7 @@ const COMPOUND = [5, 10, 15, 20, 25, 30].map((y) => {
 });
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/learn" },
   title: "What is SIP? A complete guide",
   description:
     "Learn what a Systematic Investment Plan is, how it works, rupee cost averaging, compounding, types of SIP, benefits, risks and how to start.",

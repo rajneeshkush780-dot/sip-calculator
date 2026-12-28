@@ -12,7 +12,8 @@ const LINKS = [
 ];
 
 export default function SiteHeader() {
-  const path = usePathname();
+  // The exported site uses trailing slashes (/learn/); the links below do not.
+  const path = usePathname().replace(/(.)\/$/, "$1");
   const [open, setOpen] = useState(false);
 
   return (

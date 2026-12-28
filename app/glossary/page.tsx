@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/glossary" },
   title: "Glossary of investing terms",
   description: "Plain-language definitions of SIP and mutual fund terms: NAV, AMC, expense ratio, exit load, XIRR, CAGR, KYC and more.",
 };

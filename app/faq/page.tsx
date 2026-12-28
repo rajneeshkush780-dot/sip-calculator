@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/faq" },
   title: "SIP FAQs",
   description: "Answers to common questions about SIPs: minimum amount, missed instalments, stopping a SIP, returns and more.",
 };

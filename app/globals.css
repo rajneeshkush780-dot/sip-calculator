@@ -1,4 +1,5 @@
 :root {
+  color-scheme: light dark;
   --bg: #f5f6f8;
   --bg-alt: #eceff3;
   --card: #ffffff;
@@ -184,6 +185,7 @@ h1, h2, h3, h4 { line-height: 1.25; }
 .btn.block { flex: 1; text-align: center; }
 button.btn { font: inherit; font-weight: 700; cursor: pointer; }
 .pending { margin: 10px 0 0; font-size: .82rem; color: var(--muted); min-height: 1.2em; }
+.pending.idle { margin: 0; min-height: 0; line-height: 0; }
 .pending.show { color: #b7791f; }
 .results { transition: opacity .2s; }
 .results.stale { opacity: .55; }
@@ -198,8 +200,22 @@ button.btn { font: inherit; font-weight: 700; cursor: pointer; }
 
 /* ---------- Calculator ---------- */
 .calc-grid { display: grid; gap: 20px; grid-template-columns: 380px 1fr; align-items: start; }
-.table-card { grid-column: 1 / -1; }
-@media (max-width: 860px) { .calc-grid { grid-template-columns: 1fr; } }
+/* Right column: results, then the table fills whatever height the form leaves and scrolls inside */
+.calc-side { display: flex; flex-direction: column; gap: 20px; min-width: 0; align-self: stretch; }
+.table-card { flex: 1 1 0; min-height: 280px; display: flex; flex-direction: column; }
+.table-card .table-scroll { flex: 1; min-height: 0; overflow: auto; scrollbar-width: thin; scrollbar-color: var(--border) transparent; }
+.table-card .table-scroll:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.table-card th { position: sticky; top: 0; background: var(--card); }
+@media (max-width: 860px) {
+  .calc-grid { grid-template-columns: 1fr; }
+  .table-card { flex: none; min-height: 0; }
+}
+@media (min-width: 861px) {
+  /* Both columns end level: the form spreads its fields over any spare height */
+  .calc-form { align-self: stretch; display: flex; flex-direction: column; justify-content: space-between; }
+  /* Same height for every chart, so switching views doesn't move the page */
+  .chart-panel { min-height: 384px; display: grid; grid-template-columns: minmax(0, 1fr); align-content: center; }
+}
 
 .card {
   background: var(--card); border: 1px solid var(--border); border-radius: 18px; padding: 22px; min-width: 0;
@@ -330,9 +346,8 @@ input[type=range]:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 5px co
 @media (max-width: 640px) { .stats { grid-template-columns: 1fr; } }
 .stat {
   display: flex; align-items: center; gap: 12px; padding: 14px; border-radius: 14px;
-  background: var(--bg); border: 1px solid var(--border); transition: transform .15s, border-color .15s;
+  background: var(--bg); border: 1px solid var(--border);
 }
-.stat:hover { transform: translateY(-2px); }
 .stat-icon {
   flex: none; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 11px;
 }
@@ -464,3 +479,97 @@ th { color: var(--muted); font-weight: 600; font-size: .82rem; }
 .footer-grid a:not(.brand):hover { color: var(--accent); }
 .disclaimer { border-top: 1px solid var(--border); margin-top: 28px; padding-top: 18px; padding-bottom: 24px; font-size: .8rem; color: var(--muted); }
 .disclaimer p { margin: 0 0 8px; }
+
+/* ---------- 3D: tilting cards ---------- */
+.tilt {
+  position: relative; transform-style: preserve-3d;
+  transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  transition: transform .2s ease-out, border-color .15s, box-shadow .2s;
+}
+.tilt-glare {
+  position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity .2s;
+  background: radial-gradient(circle at var(--mx, 50%) var(--my, 50%), rgba(255,255,255,.18), transparent 55%);
+}
+@media (hover: hover) {
+  .tilt:hover { box-shadow: 0 22px 40px -22px rgba(16,24,40,.45); }
+  .tilt:hover .tilt-glare { opacity: 1; }
+}
+/* Pieces that float above their card */
+.info-card .info-icon { display: inline-block; transform: translateZ(40px); }
+.info-card h3, .steps h3 { transform: translateZ(22px); }
+.steps .step-n { transform: translateZ(36px); }
+.stat .stat-icon { transform: translateZ(28px); }
+
+/* ---------- 3D: hero growth scene ---------- */
+.hero-inner.with-scene {
+  max-width: 1120px; text-align: left;
+  display: grid; grid-template-columns: 1.1fr 1fr; gap: 32px; align-items: center;
+}
+.with-scene .lead { margin: 0; }
+.with-scene .hero-cta { justify-content: flex-start; }
+.hero { overflow: hidden; }
+.scene-wrap { min-width: 0; }
+.scene { height: 330px; perspective: 900px; display: grid; place-items: end center; padding-bottom: 60px; touch-action: pan-y; }
+.stage {
+  position: relative; display: flex; gap: 18px; height: 230px; transform-style: preserve-3d;
+  transform: rotateX(var(--pitch, -20deg)) rotateY(var(--turn, -26deg)); transition: transform .25s ease-out;
+}
+.floor {
+  position: absolute; left: -26px; right: -26px; bottom: -70px; height: 140px; border-radius: 14px;
+  transform: rotateX(90deg); pointer-events: none;
+  background:
+    repeating-linear-gradient(0deg, var(--border) 0 1px, transparent 1px 20px),
+    repeating-linear-gradient(90deg, var(--border) 0 1px, transparent 1px 20px), var(--card);
+  border: 1px solid var(--border);
+}
+.bar3d {
+  --w: 34px; --front: var(--value); --base: var(--invested);
+  position: relative; width: var(--w); height: 100%; padding: 0; border: 0; background: none;
+  cursor: pointer; transform-style: preserve-3d; font: inherit;
+}
+.bar3d:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 6px; }
+.cuboid {
+  position: absolute; left: 0; bottom: 0; width: var(--w); height: var(--h);
+  transform-style: preserve-3d; transform-origin: 50% 100%; transition: transform .2s ease-out;
+  animation: bar-rise .8s cubic-bezier(.2,.8,.2,1) backwards; animation-delay: calc(var(--i) * 70ms);
+}
+.bar3d.on .cuboid { transform: scale3d(1.16, 1.04, 1.16); }
+@keyframes bar-rise { from { transform: scale3d(1, 0, 1); } }
+.face {
+  position: absolute; inset: 0;
+  background: linear-gradient(0deg, var(--base) var(--inv), var(--front) var(--inv));
+}
+.face.front { transform: translateZ(calc(var(--w) / 2)); }
+.face.back { transform: rotateY(180deg) translateZ(calc(var(--w) / 2)); }
+.face.left, .face.right {
+  --front: color-mix(in srgb, var(--value) 72%, #000); --base: color-mix(in srgb, var(--invested) 72%, #000);
+}
+.face.left { transform: rotateY(-90deg) translateZ(calc(var(--w) / 2)); }
+.face.right { transform: rotateY(90deg) translateZ(calc(var(--w) / 2)); }
+.face.top {
+  inset: calc(var(--w) / -2) 0 auto; height: var(--w); transform: rotateX(90deg);
+  background: color-mix(in srgb, var(--value) 72%, #fff);
+}
+.bar-label {
+  position: absolute; left: 50%; bottom: -24px; transform: translateX(-50%) translateZ(72px);
+  font-size: .78rem; font-weight: 700; color: var(--muted);
+}
+.bar3d.on .bar-label { color: var(--accent); }
+.scene-read { text-align: center; margin: 0; }
+.scene-read b { font-size: 1.35rem; font-variant-numeric: tabular-nums; }
+.scene-read small { display: block; color: var(--muted); }
+@media (max-width: 860px) {
+  .hero-inner.with-scene { grid-template-columns: 1fr; text-align: center; }
+  .with-scene .lead { margin: 0 auto; }
+  .with-scene .hero-cta { justify-content: center; }
+}
+@media (max-width: 420px) { .stage { gap: 11px; } .bar3d { --w: 28px; } }
+
+/* ---------- 3D: chart panels swing in when the view changes ---------- */
+.chart-panel { animation: panel-in .45s cubic-bezier(.2,.8,.2,1); }
+@keyframes panel-in { from { opacity: 0; transform: perspective(1000px) rotateY(-22deg) translateZ(-60px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .cuboid, .chart-panel { animation: none; }
+  .tilt, .stage, .cuboid { transition: none; }
+}
