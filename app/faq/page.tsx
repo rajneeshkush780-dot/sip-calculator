@@ -46,7 +46,7 @@ const FAQS: { q: string; a: React.ReactNode }[] = [
       <>
         A step-up SIP increases your instalment every year by a fixed percentage or amount. Because it raises
         your contributions in line with your income, it can make a large difference to the final value. Try a
-        10% step-up in the <Link href="/#calculator">calculator</Link> to see the effect.
+        10% step-up in the <Link href="/step-up-sip-calculator">step-up SIP calculator</Link> to see the effect.
       </>
     ),
   },

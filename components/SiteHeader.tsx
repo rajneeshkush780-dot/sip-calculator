@@ -6,6 +6,8 @@ import { useState } from "react";
 
 const LINKS = [
   { href: "/", label: "Calculator" },
+  { href: "/step-up-sip-calculator", label: "Step-up SIP" },
+  { href: "/lumpsum-calculator", label: "Lumpsum" },
   { href: "/learn", label: "What is SIP" },
   { href: "/glossary", label: "Glossary" },
   { href: "/faq", label: "FAQ" },

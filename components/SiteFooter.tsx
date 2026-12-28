@@ -16,7 +16,8 @@ export default function SiteFooter() {
           <h4>Tools</h4>
           {/* plain <a>: Next's Link doesn't fire hashchange, which the calculator listens for */}
           <a href="/#sip">SIP calculator</a>
-          <a href="/#lumpsum">Lumpsum calculator</a>
+          <Link href="/step-up-sip-calculator">Step-up SIP calculator</Link>
+          <Link href="/lumpsum-calculator">Lumpsum calculator</Link>
         </div>
         <div>
           <h4>Learn</h4>

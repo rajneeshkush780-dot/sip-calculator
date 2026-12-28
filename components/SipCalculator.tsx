@@ -21,7 +21,7 @@ interface Params {
 }
 
 const DEFAULT_AMOUNT: Record<Mode, number> = { sip: 10000, lumpsum: 100000 };
-const defaults = (mode: Mode): Params => ({ mode, amount: DEFAULT_AMOUNT[mode], rate: 12, years: 10, stepUp: 0, inflation: 6 });
+const defaults = (mode: Mode, stepUp: number): Params => ({ mode, amount: DEFAULT_AMOUNT[mode], rate: 12, years: 10, stepUp, inflation: 6 });
 const COMPARE_RATES = [8, 10, 12, 14, 16];
 const AUTO_KEY = "sipwise:auto";
 
@@ -48,9 +48,10 @@ function sanitize(p: Params): Params {
 const run = (p: Params, rate = p.rate) =>
   compute({ mode: p.mode, amount: p.amount, rate, years: p.years, stepUp: p.stepUp });
 
-export default function SipCalculator() {
-  const [draft, setDraftState] = useState<Params>(() => defaults("sip"));
-  const [applied, setApplied] = useState<Params>(() => defaults("sip"));
+/** `mode` and `stepUp` set what a page starts with, and what Reset returns to. */
+export default function SipCalculator({ mode = "sip", stepUp = 0 }: { mode?: Mode; stepUp?: number }) {
+  const [draft, setDraftState] = useState<Params>(() => defaults(mode, stepUp));
+  const [applied, setApplied] = useState<Params>(() => defaults(mode, stepUp));
   const [auto, setAuto] = useState(true);
   const [view, setView] = useState<View>("growth");
   const resultsRef = useRef<HTMLElement>(null);
@@ -114,7 +115,7 @@ export default function SipCalculator() {
   }
 
   function reset() {
-    const next = defaults(draftRef.current.mode);
+    const next = defaults(draftRef.current.mode, stepUp);
     setDraft(next);
     setApplied(next);
   }
@@ -201,7 +202,7 @@ export default function SipCalculator() {
         <section className={`card results ${dirty ? "stale" : ""}`} ref={resultsRef} aria-label="Results">
           <TotalHero
             total={last.value} invested={last.invested}
-            caption={`${shown.mode === "sip" ? `${fmt(shown.amount)} a month` : `${fmt(shown.amount)} once`} · ${shown.years} ${shown.years === 1 ? "year" : "years"} · ${shown.rate}% a year`}
+            caption={`${shown.mode === "sip" ? `${fmt(shown.amount)} a month${shown.stepUp ? `, +${shown.stepUp}% yearly` : ""}` : `${fmt(shown.amount)} once`} · ${shown.years} ${shown.years === 1 ? "year" : "years"} · ${shown.rate}% a year`}
           />
           <div className="stats">
             <Stat label="Total invested" value={fmt(last.invested)} kind="invested" icon={<IconCoins />} />
