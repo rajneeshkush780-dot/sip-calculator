@@ -4,8 +4,17 @@ import SipCalculator from "@/components/SipCalculator";
 import StartEarly from "@/components/StartEarly";
 import GrowthScene from "@/components/GrowthScene";
 import Tilt from "@/components/Tilt";
+import { SITE_URL } from "@/lib/site";
 
 export const metadata: Metadata = { alternates: { canonical: "/" } };
+
+// Tells Google which name to show for the site in search results.
+const SITE_NAME_DATA = {
+  "@context": "https://schema.org",
+  "@type": "WebSite",
+  name: "SIPWise",
+  url: `${SITE_URL}/`,
+};
 
 const CONCEPTS = [
   {
@@ -40,6 +49,7 @@ const STEPS = [
 export default function Home() {
   return (
     <main>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(SITE_NAME_DATA) }} />
       <section className="hero">
         <div className="container hero-inner with-scene">
           <div>
