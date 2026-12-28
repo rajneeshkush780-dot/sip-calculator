@@ -12,6 +12,8 @@ export const metadata: Metadata = {
   // Each page's own title and description are filled in automatically.
   openGraph: { type: "website", siteName: "SIPWise", locale: "en_IN" },
   twitter: { card: "summary_large_image" },
+  // Proves site ownership to Google Search Console. Keep it, or the site becomes unverified.
+  verification: { google: "DimN89gT7T-cp2-lGW33OSM0h4owJz8dHGSxuC5iiBM" },
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
